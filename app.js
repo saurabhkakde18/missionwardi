@@ -4,9 +4,12 @@
   const STORAGE_KEY = 'mission_wardi_registrations_v1';
   const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB (matches original Google Form)
 
-  // Optional: Set a Google Apps Script Web App URL or backend API endpoint here
-  // to persist submissions remotely in addition to local browser storage.
-  const SUBMIT_ENDPOINT = '';
+  const SUPABASE_URL = 'https://odcmuipgodugmmewvopp.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_b1t9f1SsuHDZArXfOA5SmQ_DRFbqHwO';
+  const SUPABASE_BUCKET = 'passport-photos';
+
+  const supabaseClient =
+    window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) ?? null;
 
   const form = document.getElementById('registration-form');
   const fullNameInput = document.getElementById('full-name');
@@ -15,6 +18,7 @@
   const dobInput = document.getElementById('dob');
   const photoInput = document.getElementById('passport-photo');
   const submitBtn = document.getElementById('submit-btn');
+  const submitErrorEl = document.getElementById('submit-error');
 
   const photoPreviewBox = document.getElementById('photo-preview-box');
   const photoPreviewImg = document.getElementById('photo-preview-img');
@@ -306,8 +310,19 @@
   };
 
   // --- Form Submission ---
+  const showSubmitError = (message) => {
+    submitErrorEl.textContent = message;
+    submitErrorEl.hidden = false;
+  };
+
+  const clearSubmitError = () => {
+    submitErrorEl.textContent = '';
+    submitErrorEl.hidden = true;
+  };
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    clearSubmitError();
 
     if (!form.checkValidity()) {
       const firstInvalid = form.querySelector(':invalid');
@@ -315,50 +330,95 @@
       return;
     }
 
-    submitBtn.disabled = true;
-
-    const record = {
-      id: generateRegistrationId(),
-      fullName: fullNameInput.value.trim(),
-      address: addressInput.value.trim(),
-      mobile: mobileInput.value.trim(),
-      dob: dobInput.value,
-      photoName: photoInput.files?.[0]?.name || 'passport-photo',
-      submittedAt: new Date().toLocaleString('mr-IN', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-    };
-
-    if (SUBMIT_ENDPOINT) {
-      try {
-        await fetch(SUBMIT_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...record, photoDataUrl: currentPhotoDataUrl }),
-        });
-      } catch {
-        // Proceed with local receipt even if remote endpoint is unreachable
-      }
+    const photoFile = photoInput.files?.[0];
+    if (!photoFile) {
+      photoInput.focus();
+      return;
     }
 
-    const records = loadRecords();
-    records.push(record);
-    saveRecords(records);
+    if (!supabaseClient) {
+      showSubmitError('Supabase कनेक्शन लोड झाले नाही. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.');
+      return;
+    }
 
-    // Populate Confirmation Receipt
-    receiptIdEl.textContent = record.id;
-    receiptNameEl.textContent = record.fullName;
-    receiptAddressEl.textContent = record.address;
-    receiptMobileEl.textContent = record.mobile;
-    receiptDobEl.textContent = formatDateDisplay(record.dob);
-    receiptTimeEl.textContent = record.submittedAt;
-    receiptPhotoEl.src = currentPhotoDataUrl;
+    submitBtn.disabled = true;
+    const originalBtnText = submitBtn.textContent;
+    submitBtn.textContent = 'नोंदणी होत आहे...';
 
-    form.hidden = true;
-    confirmationSection.hidden = false;
-    submitBtn.disabled = false;
-    confirmationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const registrationCode = generateRegistrationId();
+    const rawExt = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const safeExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
+    const photoPath = `${registrationCode}-${Date.now()}.${safeExt}`;
+
+    try {
+      const { error: uploadError } = await supabaseClient.storage
+        .from(SUPABASE_BUCKET)
+        .upload(photoPath, photoFile, {
+          contentType: photoFile.type || 'image/jpeg',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw new Error(`फोटो अपलोड अयशस्वी: ${uploadError.message}`);
+      }
+
+      const payload = {
+        registration_code: registrationCode,
+        full_name: fullNameInput.value.trim(),
+        address: addressInput.value.trim(),
+        mobile: mobileInput.value.trim(),
+        dob: dobInput.value,
+        photo_path: photoPath,
+      };
+
+      const { error: insertError } = await supabaseClient
+        .from('registrations')
+        .insert(payload);
+
+      if (insertError) {
+        throw new Error(`डेटा सेव्ह अयशस्वी: ${insertError.message}`);
+      }
+
+      const record = {
+        id: registrationCode,
+        fullName: payload.full_name,
+        address: payload.address,
+        mobile: payload.mobile,
+        dob: payload.dob,
+        photoName: photoFile.name,
+        photoPath,
+        submittedAt: new Date().toLocaleString('mr-IN', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      };
+
+      const records = loadRecords();
+      records.push(record);
+      saveRecords(records);
+
+      // Populate Confirmation Receipt
+      receiptIdEl.textContent = record.id;
+      receiptNameEl.textContent = record.fullName;
+      receiptAddressEl.textContent = record.address;
+      receiptMobileEl.textContent = record.mobile;
+      receiptDobEl.textContent = formatDateDisplay(record.dob);
+      receiptTimeEl.textContent = record.submittedAt;
+      receiptPhotoEl.src = currentPhotoDataUrl;
+
+      form.hidden = true;
+      confirmationSection.hidden = false;
+      confirmationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      showSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'नोंदणी करताना तांत्रिक अडचण आली. कृपया पुन्हा प्रयत्न करा.'
+      );
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalBtnText;
+    }
   });
 
   printReceiptBtn.addEventListener('click', () => {

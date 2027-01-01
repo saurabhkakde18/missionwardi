@@ -289,6 +289,14 @@
     const email = emailInput.value.trim();
     const password = passwordInput.value;
 
+    // Reset masked type before auth so password managers can recognize the credential
+    if (passwordInput.type !== 'password') {
+      passwordInput.type = 'password';
+      togglePasswordBtn.setAttribute('aria-pressed', 'false');
+      togglePasswordBtn.setAttribute('aria-label', 'Show password');
+      togglePasswordBtn.textContent = 'Show';
+    }
+
     if (!email || !password) {
       showError(loginErrorEl, 'कृपया ईमेल आणि पासवर्ड दोन्ही प्रविष्ट करा.');
       return;

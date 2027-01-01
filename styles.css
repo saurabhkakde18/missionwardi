@@ -656,3 +656,162 @@ button {
     border-color: #cbd5e1;
   }
 }
+
+/* Admin Panel Styles */
+.admin-wrapper {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.login-card {
+  max-width: 460px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.login-card h2 {
+  margin: 0 0 0.35rem;
+}
+
+.login-form {
+  margin-block-start: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.password-wrap {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.password-wrap input {
+  flex: 1;
+}
+
+.btn-sm {
+  min-height: 48px;
+  padding: 0.5rem 0.9rem;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+
+.toolbar-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.95rem;
+}
+
+.stat-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.stat-verified {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.stat-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search-input {
+  min-width: 220px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.admin-table td {
+  vertical-align: middle;
+}
+
+.cell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.btn-xs {
+  font-size: 0.82rem;
+  padding: 0.25rem 0.5rem;
+  min-height: 32px;
+}
+
+.status-select {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  min-height: 36px;
+}
+
+.status-verified {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-rejected {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.image-dialog-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-preview-img {
+  max-width: 100%;
+  max-height: 65vh;
+  border-radius: 8px;
+  object-fit: contain;
+}

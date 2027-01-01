@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login • मिशन वर्दी पोलीस भरती 2026-27</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="admin-wrapper">
+    <header class="card header-card">
+      <div class="header-accent" aria-hidden="true"></div>
+      <div class="admin-header-row">
+        <div>
+          <div class="brand-badge">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>MISSION WARDI • ADMIN PANEL</span>
+          </div>
+          <h1>नोंदणी व्यवस्थापन (Admin Panel)</h1>
+        </div>
+        <div class="admin-header-actions">
+          <a href="index.html" class="btn-link">← नोंदणी फॉर्मवर जा</a>
+          <button type="button" id="logout-btn" class="btn-secondary" hidden>Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Admin Login Card -->
+    <section id="login-section" class="card login-card">
+      <h2>Admin Login</h2>
+      <p class="hint">डेटा पाहण्यासाठी आणि व्यवस्थापित करण्यासाठी तुमच्या Supabase Admin ईमेल व पासवर्डने लॉगिन करा.</p>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="field">
+          <label for="admin-email" class="field-label">Email</label>
+          <input
+            type="email"
+            id="admin-email"
+            name="email"
+            required
+            autocomplete="username"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="admin@example.com"
+          >
+        </div>
+
+        <div class="field">
+          <label for="admin-password" class="field-label">Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="admin-password"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+            >
+            <button
+              type="button"
+              id="toggle-password-btn"
+              class="btn-ghost btn-sm"
+              aria-pressed="false"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="submit-error" role="alert" hidden></div>
+
+        <button type="submit" id="login-btn" class="btn-primary">Sign In</button>
+      </form>
+    </section>
+
+    <!-- Admin Dashboard -->
+    <section id="dashboard-section" class="card dashboard-card" hidden>
+      <div class="dashboard-toolbar">
+        <div class="toolbar-stats">
+          <span>एकूण नोंदणी: <strong id="total-count">0</strong></span>
+          <span class="stat-pill stat-verified">Verified: <strong id="verified-count">0</strong></span>
+          <span class="stat-pill stat-pending">Pending: <strong id="pending-count">0</strong></span>
+        </div>
+
+        <div class="toolbar-controls">
+          <search>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="नाव, मोबाईल किंवा ID शोधा..."
+              aria-label="नोंदणी शोधा"
+              class="search-input"
+            >
+          </search>
+          <button type="button" id="refresh-btn" class="btn-secondary">Refresh</button>
+          <button type="button" id="export-csv-btn" class="btn-primary">CSV डाउनलोड करा</button>
+        </div>
+      </div>
+
+      <div id="dashboard-error" class="submit-error" role="alert" hidden></div>
+      <p id="loading-state" class="empty-state" hidden>डेटा लोड होत आहे...</p>
+      <p id="empty-state" class="empty-state" hidden>कोणतीही नोंदणी आढळली नाही.</p>
+
+      <div class="table-scroll">
+        <table id="admin-table" class="records-table admin-table" hidden>
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>नोंदणी ID</th>
+              <th>उमेदवाराचे नाव</th>
+              <th>मोबाईल</th>
+              <th>जन्मतारीख</th>
+              <th>पत्ता</th>
+              <th>फोटो / फी</th>
+              <th>स्थिती (Status)</th>
+              <th>कृती (Actions)</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Preview Modal -->
+  <dialog id="image-dialog" class="records-dialog" aria-labelledby="image-dialog-title">
+    <div class="dialog-header">
+      <h2 id="image-dialog-title">Image Preview</h2>
+      <button type="button" id="close-image-dialog" class="btn-icon" aria-label="बंद करा">✕</button>
+    </div>
+    <div class="dialog-body image-dialog-body">
+      <img id="modal-image" src="" alt="Preview" class="modal-preview-img">
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

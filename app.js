@@ -6,7 +6,8 @@
 
   const SUPABASE_URL = 'https://odcmuipgodugmmewvopp.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_b1t9f1SsuHDZArXfOA5SmQ_DRFbqHwO';
-  const SUPABASE_BUCKET = 'passport-photos';
+  const SUPABASE_PHOTO_BUCKET = 'passport-photos';
+  const SUPABASE_PAYMENT_BUCKET = 'payment-screenshots';
 
   const supabaseClient =
     window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) ?? null;
@@ -17,14 +18,9 @@
   const mobileInput = document.getElementById('mobile');
   const dobInput = document.getElementById('dob');
   const photoInput = document.getElementById('passport-photo');
+  const paymentInput = document.getElementById('payment-screenshot');
   const submitBtn = document.getElementById('submit-btn');
   const submitErrorEl = document.getElementById('submit-error');
-
-  const photoPreviewBox = document.getElementById('photo-preview-box');
-  const photoPreviewImg = document.getElementById('photo-preview-img');
-  const photoFileName = document.getElementById('photo-file-name');
-  const photoFileSize = document.getElementById('photo-file-size');
-  const removePhotoBtn = document.getElementById('remove-photo-btn');
 
   const confirmationSection = document.getElementById('confirmation-section');
   const receiptIdEl = document.getElementById('receipt-id');
@@ -46,8 +42,6 @@
   const recordsEmpty = document.getElementById('records-empty');
   const exportCsvBtn = document.getElementById('export-csv-btn');
   const clearRecordsBtn = document.getElementById('clear-records-btn');
-
-  let currentPhotoDataUrl = '';
 
   // Restrict DOB max to today
   const todayIso = new Date().toISOString().split('T')[0];
@@ -214,59 +208,87 @@
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
-  const clearPhotoPreview = () => {
-    photoInput.value = '';
-    photoInput.setCustomValidity('');
-    currentPhotoDataUrl = '';
-    photoPreviewImg.removeAttribute('src');
-    photoFileName.textContent = '';
-    photoFileSize.textContent = '';
-    photoPreviewBox.hidden = true;
+  const setupImageUploader = ({ input, previewBox, previewImg, fileNameEl, fileSizeEl, removeBtn }) => {
+    let dataUrl = '';
+
+    const clear = () => {
+      input.value = '';
+      input.setCustomValidity('');
+      dataUrl = '';
+      previewImg.removeAttribute('src');
+      fileNameEl.textContent = '';
+      fileSizeEl.textContent = '';
+      previewBox.hidden = true;
+    };
+
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) {
+        clear();
+        syncAria(input, true);
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        input.setCustomValidity('कृपया फक्त इमेज फाइल (JPG, PNG, WEBP) निवडा.');
+        clear();
+        syncAria(input, true);
+        return;
+      }
+
+      if (file.size > MAX_FILE_BYTES) {
+        input.setCustomValidity('फाइलचा आकार 100 MB पेक्षा कमी असावा.');
+        clear();
+        syncAria(input, true);
+        return;
+      }
+
+      input.setCustomValidity('');
+      const reader = new FileReader();
+      reader.onload = () => {
+        dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        previewImg.src = dataUrl;
+        fileNameEl.textContent = file.name;
+        fileSizeEl.textContent = formatBytes(file.size);
+        previewBox.hidden = false;
+        syncAria(input);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removeBtn.addEventListener('click', () => {
+      clear();
+      syncAria(input);
+      input.focus();
+    });
+
+    return {
+      clear,
+      getDataUrl: () => dataUrl,
+    };
   };
 
-  photoInput.addEventListener('change', () => {
-    const file = photoInput.files?.[0];
-    if (!file) {
-      clearPhotoPreview();
-      syncAria(photoInput, true);
-      return;
-    }
-
-    if (!file.type.startsWith('image/')) {
-      photoInput.setCustomValidity('कृपया फक्त इमेज फाइल (JPG, PNG, WEBP) निवडा.');
-      clearPhotoPreview();
-      syncAria(photoInput, true);
-      return;
-    }
-
-    if (file.size > MAX_FILE_BYTES) {
-      photoInput.setCustomValidity('फाइलचा आकार 100 MB पेक्षा कमी असावा.');
-      clearPhotoPreview();
-      syncAria(photoInput, true);
-      return;
-    }
-
-    photoInput.setCustomValidity('');
-    const reader = new FileReader();
-    reader.onload = () => {
-      currentPhotoDataUrl = typeof reader.result === 'string' ? reader.result : '';
-      photoPreviewImg.src = currentPhotoDataUrl;
-      photoFileName.textContent = file.name;
-      photoFileSize.textContent = formatBytes(file.size);
-      photoPreviewBox.hidden = false;
-      syncAria(photoInput);
-    };
-    reader.readAsDataURL(file);
+  const photoUploader = setupImageUploader({
+    input: photoInput,
+    previewBox: document.getElementById('photo-preview-box'),
+    previewImg: document.getElementById('photo-preview-img'),
+    fileNameEl: document.getElementById('photo-file-name'),
+    fileSizeEl: document.getElementById('photo-file-size'),
+    removeBtn: document.getElementById('remove-photo-btn'),
   });
 
-  removePhotoBtn.addEventListener('click', () => {
-    clearPhotoPreview();
-    syncAria(photoInput);
-    photoInput.focus();
+  const paymentUploader = setupImageUploader({
+    input: paymentInput,
+    previewBox: document.getElementById('payment-preview-box'),
+    previewImg: document.getElementById('payment-preview-img'),
+    fileNameEl: document.getElementById('payment-file-name'),
+    fileSizeEl: document.getElementById('payment-file-size'),
+    removeBtn: document.getElementById('remove-payment-btn'),
   });
 
   form.addEventListener('reset', () => {
-    clearPhotoPreview();
+    photoUploader.clear();
+    paymentUploader.clear();
     setTimeout(() => {
       [...form.elements].forEach((el) => {
         if (el.setCustomValidity) el.setCustomValidity('');
@@ -336,6 +358,12 @@
       return;
     }
 
+    const paymentFile = paymentInput.files?.[0];
+    if (!paymentFile) {
+      paymentInput.focus();
+      return;
+    }
+
     if (!supabaseClient) {
       showSubmitError('Supabase कनेक्शन लोड झाले नाही. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.');
       return;
@@ -346,20 +374,34 @@
     submitBtn.textContent = 'नोंदणी होत आहे...';
 
     const registrationCode = generateRegistrationId();
-    const rawExt = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const safeExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
-    const photoPath = `${registrationCode}-${Date.now()}.${safeExt}`;
+    const safeExt = (name) =>
+      name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+
+    const stamp = Date.now();
+    const photoPath = `${registrationCode}-${stamp}.${safeExt(photoFile.name)}`;
+    const paymentPath = `${registrationCode}-fee-${stamp}.${safeExt(paymentFile.name)}`;
 
     try {
-      const { error: uploadError } = await supabaseClient.storage
-        .from(SUPABASE_BUCKET)
-        .upload(photoPath, photoFile, {
-          contentType: photoFile.type || 'image/jpeg',
-          upsert: false,
-        });
+      const [{ error: photoUploadError }, { error: paymentUploadError }] = await Promise.all([
+        supabaseClient.storage
+          .from(SUPABASE_PHOTO_BUCKET)
+          .upload(photoPath, photoFile, {
+            contentType: photoFile.type || 'image/jpeg',
+            upsert: false,
+          }),
+        supabaseClient.storage
+          .from(SUPABASE_PAYMENT_BUCKET)
+          .upload(paymentPath, paymentFile, {
+            contentType: paymentFile.type || 'image/jpeg',
+            upsert: false,
+          }),
+      ]);
 
-      if (uploadError) {
-        throw new Error(`फोटो अपलोड अयशस्वी: ${uploadError.message}`);
+      if (photoUploadError) {
+        throw new Error(`फोटो अपलोड अयशस्वी: ${photoUploadError.message}`);
+      }
+      if (paymentUploadError) {
+        throw new Error(`पेमेंट स्क्रीनशॉट अपलोड अयशस्वी: ${paymentUploadError.message}`);
       }
 
       const payload = {
@@ -369,6 +411,7 @@
         mobile: mobileInput.value.trim(),
         dob: dobInput.value,
         photo_path: photoPath,
+        payment_screenshot_path: paymentPath,
       };
 
       const { error: insertError } = await supabaseClient
@@ -387,6 +430,7 @@
         dob: payload.dob,
         photoName: photoFile.name,
         photoPath,
+        paymentPath,
         submittedAt: new Date().toLocaleString('mr-IN', {
           dateStyle: 'medium',
           timeStyle: 'short',
@@ -404,7 +448,7 @@
       receiptMobileEl.textContent = record.mobile;
       receiptDobEl.textContent = formatDateDisplay(record.dob);
       receiptTimeEl.textContent = record.submittedAt;
-      receiptPhotoEl.src = currentPhotoDataUrl;
+      receiptPhotoEl.src = photoUploader.getDataUrl();
 
       form.hidden = true;
       confirmationSection.hidden = false;

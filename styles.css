@@ -278,6 +278,37 @@ button:focus-visible {
   color: var(--text-secondary);
 }
 
+/* UPI QR Code Section */
+.upi-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.5rem 0.75rem;
+  padding: 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #dde3ec;
+  border-radius: 10px;
+}
+
+.upi-qr-img {
+  width: min(100%, 260px);
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  display: block;
+}
+
+.upi-amount-badge {
+  display: inline-block;
+  background-color: #eef3fb;
+  color: var(--brand-primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+}
+
 /* Buttons */
 .submit-error {
   padding: 0.85rem 1rem;

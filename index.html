@@ -176,6 +176,50 @@
         </div>
       </section>
 
+      <!-- 6. Registration Fee Rs 150 UPI QR & Payment Screenshot -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="payment-screenshot" class="field-label">
+            150/- रेजिस्ट्रेशन फीस भरणा करण्यासाठी दिलेल्या QR code ला scan करा आणि रेजिस्ट्रेशन फीस भरल्याचा फोटो अपलोड करा <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="payment-hint" class="hint">फीस: ₹150 • पेमेंट केल्यानंतर स्क्रीनशॉट अपलोड करा (JPG, PNG, WEBP, Max 100 MB).</span>
+
+          <div class="upi-qr-wrap">
+            <img
+              src="assets/upi-qr.jpg"
+              alt="150/- रेजिस्ट्रेशन फीस भरणा करण्यासाठी PhonePe UPI QR कोड"
+              class="upi-qr-img"
+            >
+            <span class="upi-amount-badge">नोंदणी शुल्क: ₹150/-</span>
+          </div>
+
+          <div class="file-upload-area">
+            <input
+              type="file"
+              id="payment-screenshot"
+              name="paymentScreenshot"
+              accept="image/*"
+              required
+              aria-describedby="payment-hint"
+              data-error="payment-error"
+              class="file-input"
+            >
+            <div id="payment-error" class="error-msg">
+              <span role="img" aria-label="त्रुटी">❌</span> कृपया ₹150/- रेजिस्ट्रेशन फीस भरल्याचा वैध स्क्रीनशॉट (कमाल 100 MB इमेज) अपलोड करा.
+            </div>
+          </div>
+
+          <div id="payment-preview-box" class="photo-preview-box" hidden>
+            <img id="payment-preview-img" src="" alt="अपलोड केलेल्या पेमेंट स्क्रीनशॉटचे पूर्वावलोकन">
+            <div class="photo-meta">
+              <span id="payment-file-name" class="photo-file-name"></span>
+              <span id="payment-file-size" class="photo-file-size"></span>
+              <button type="button" id="remove-payment-btn" class="btn-text-danger">स्क्रीनशॉट काढा</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div id="submit-error" class="submit-error" role="alert" hidden></div>
 
       <!-- Submit & Clear Controls -->

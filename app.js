@@ -1,0 +1,458 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'mission_wardi_registrations_v1';
+  const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB (matches original Google Form)
+
+  // Optional: Set a Google Apps Script Web App URL or backend API endpoint here
+  // to persist submissions remotely in addition to local browser storage.
+  const SUBMIT_ENDPOINT = '';
+
+  const form = document.getElementById('registration-form');
+  const fullNameInput = document.getElementById('full-name');
+  const addressInput = document.getElementById('address');
+  const mobileInput = document.getElementById('mobile');
+  const dobInput = document.getElementById('dob');
+  const photoInput = document.getElementById('passport-photo');
+  const submitBtn = document.getElementById('submit-btn');
+
+  const photoPreviewBox = document.getElementById('photo-preview-box');
+  const photoPreviewImg = document.getElementById('photo-preview-img');
+  const photoFileName = document.getElementById('photo-file-name');
+  const photoFileSize = document.getElementById('photo-file-size');
+  const removePhotoBtn = document.getElementById('remove-photo-btn');
+
+  const confirmationSection = document.getElementById('confirmation-section');
+  const receiptIdEl = document.getElementById('receipt-id');
+  const receiptNameEl = document.getElementById('receipt-name');
+  const receiptAddressEl = document.getElementById('receipt-address');
+  const receiptMobileEl = document.getElementById('receipt-mobile');
+  const receiptDobEl = document.getElementById('receipt-dob');
+  const receiptTimeEl = document.getElementById('receipt-time');
+  const receiptPhotoEl = document.getElementById('receipt-photo');
+  const printReceiptBtn = document.getElementById('print-receipt-btn');
+  const newRegistrationBtn = document.getElementById('new-registration-btn');
+
+  const openRecordsBtn = document.getElementById('open-records-btn');
+  const recordsCountEl = document.getElementById('records-count');
+  const recordsDialog = document.getElementById('records-dialog');
+  const closeRecordsBtn = document.getElementById('close-records-btn');
+  const recordsTable = document.getElementById('records-table');
+  const recordsTbody = document.getElementById('records-tbody');
+  const recordsEmpty = document.getElementById('records-empty');
+  const exportCsvBtn = document.getElementById('export-csv-btn');
+  const clearRecordsBtn = document.getElementById('clear-records-btn');
+
+  let currentPhotoDataUrl = '';
+
+  // Restrict DOB max to today
+  const todayIso = new Date().toISOString().split('T')[0];
+  dobInput.setAttribute('max', todayIso);
+
+  // --- Accessible Error Linking & Live Region Announcement ---
+  const linkError = (el, shown) => {
+    const errorId = el.dataset.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+    else el.removeAttribute('aria-describedby');
+  };
+
+  const announcer = document.createElement('div');
+  announcer.setAttribute('aria-live', 'polite');
+  announcer.classList.add('visually-hidden');
+  document.body.append(announcer);
+  let announceTimer;
+  let announcedField;
+
+  const spokenText = (node) => {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    copy.querySelectorAll('[role="img"][aria-label]').forEach((n) => {
+      n.replaceWith(`${n.getAttribute('aria-label')}: `);
+    });
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  };
+
+  const announceError = (el) => {
+    const error = document.getElementById(el.dataset.error);
+    if (!error) return;
+    const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
+    clearTimeout(announceTimer);
+    announcer.textContent = '';
+    announcedField = el;
+    announceTimer = setTimeout(() => {
+      announcer.textContent = label + spokenText(error);
+    }, 500);
+  };
+
+  const flagged = new WeakSet();
+  const announced = new WeakSet();
+
+  const syncAria = (el, announce = false) => {
+    if (!el.matches?.('input, select, textarea')) return;
+    const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+    const invalid = supportsUserInvalid
+      ? el.matches(':user-invalid')
+      : el.classList.contains('user-invalid-fallback');
+
+    if (invalid) {
+      if (announce && !announced.has(el)) {
+        announceError(el);
+        announced.add(el);
+      }
+      el.setAttribute('aria-invalid', 'true');
+      linkError(el, true);
+      flagged.add(el);
+    } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+      el.setAttribute('aria-invalid', 'false');
+      linkError(el, false);
+      flagged.delete(el);
+      announced.delete(el);
+      if (announcedField === el) {
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+      }
+    }
+  };
+
+  // Fallback for browsers without :user-invalid
+  const UserInvalidFallback = (() => {
+    const dirtyState = new WeakMap();
+
+    const updateState = (input) => {
+      const isValid = input.validity.valid;
+      input.classList.toggle('user-invalid-fallback', !isValid);
+      input.classList.toggle('user-valid-fallback', isValid);
+      syncAria(input, !isValid);
+    };
+
+    const handleEvent = (event) => {
+      const input = event.target;
+      if (event.type === 'reset') {
+        const controls = input.elements || [];
+        for (const control of controls) {
+          dirtyState.delete(control);
+          control.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+          if (control.matches?.('input, select, textarea')) {
+            control.setAttribute('aria-invalid', 'false');
+            linkError(control, false);
+          }
+        }
+        return;
+      }
+
+      if (!input.checkValidity) return;
+
+      if (event.type === 'invalid') {
+        dirtyState.set(input, { hasInteracted: true, hasBlurred: true });
+        updateState(input);
+        return;
+      }
+
+      if (event.type === 'input' || event.type === 'change') {
+        const state = dirtyState.get(input) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(input, state);
+        if (state.hasBlurred) updateState(input);
+      } else if (event.type === 'blur') {
+        const state = dirtyState.get(input) || { hasInteracted: false, hasBlurred: false };
+        state.hasBlurred = true;
+        dirtyState.set(input, state);
+        if (state.hasInteracted) updateState(input);
+      }
+    };
+
+    const init = (root) => {
+      if (CSS.supports('selector(:user-invalid)')) return;
+      root.addEventListener('blur', handleEvent, true);
+      root.addEventListener('input', handleEvent);
+      root.addEventListener('change', handleEvent);
+      root.addEventListener('invalid', handleEvent, true);
+      root.addEventListener('reset', handleEvent, true);
+    };
+
+    return { init };
+  })();
+
+  UserInvalidFallback.init(form);
+  form.querySelectorAll('input, textarea').forEach((el) => syncAria(el));
+
+  form.addEventListener('blur', (e) => syncAria(e.target, true), true);
+  form.addEventListener('input', (e) => {
+    if (e.target.hasAttribute('aria-invalid')) syncAria(e.target);
+  });
+  form.addEventListener('change', (e) => syncAria(e.target, true), true);
+  form.addEventListener(
+    'invalid',
+    (e) => {
+      announced.add(e.target);
+      syncAria(e.target);
+    },
+    true
+  );
+
+  // --- Field-Specific Validation & Helpers ---
+  mobileInput.addEventListener('input', () => {
+    const digitsOnly = mobileInput.value.replace(/\D/g, '').slice(0, 10);
+    if (mobileInput.value !== digitsOnly) {
+      mobileInput.value = digitsOnly;
+    }
+    mobileInput.setCustomValidity('');
+  });
+
+  const formatBytes = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const clearPhotoPreview = () => {
+    photoInput.value = '';
+    photoInput.setCustomValidity('');
+    currentPhotoDataUrl = '';
+    photoPreviewImg.removeAttribute('src');
+    photoFileName.textContent = '';
+    photoFileSize.textContent = '';
+    photoPreviewBox.hidden = true;
+  };
+
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files?.[0];
+    if (!file) {
+      clearPhotoPreview();
+      syncAria(photoInput, true);
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      photoInput.setCustomValidity('कृपया फक्त इमेज फाइल (JPG, PNG, WEBP) निवडा.');
+      clearPhotoPreview();
+      syncAria(photoInput, true);
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      photoInput.setCustomValidity('फाइलचा आकार 100 MB पेक्षा कमी असावा.');
+      clearPhotoPreview();
+      syncAria(photoInput, true);
+      return;
+    }
+
+    photoInput.setCustomValidity('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      currentPhotoDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      photoPreviewImg.src = currentPhotoDataUrl;
+      photoFileName.textContent = file.name;
+      photoFileSize.textContent = formatBytes(file.size);
+      photoPreviewBox.hidden = false;
+      syncAria(photoInput);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removePhotoBtn.addEventListener('click', () => {
+    clearPhotoPreview();
+    syncAria(photoInput);
+    photoInput.focus();
+  });
+
+  form.addEventListener('reset', () => {
+    clearPhotoPreview();
+    setTimeout(() => {
+      [...form.elements].forEach((el) => {
+        if (el.setCustomValidity) el.setCustomValidity('');
+        syncAria(el);
+      });
+    });
+  });
+
+  // --- Local Storage & Records Management ---
+  const loadRecords = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const saveRecords = (records) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    } catch {
+      // Ignore quota errors if storage is full
+    }
+    updateRecordsCount();
+  };
+
+  const updateRecordsCount = () => {
+    recordsCountEl.textContent = String(loadRecords().length);
+  };
+
+  const formatDateDisplay = (isoDate) => {
+    if (!isoDate || !isoDate.includes('-')) return isoDate;
+    const [y, m, d] = isoDate.split('-');
+    return `${d}-${m}-${y}`;
+  };
+
+  const generateRegistrationId = () => {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    return `MW-2026-${num}`;
+  };
+
+  // --- Form Submission ---
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (!form.checkValidity()) {
+      const firstInvalid = form.querySelector(':invalid');
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+
+    const record = {
+      id: generateRegistrationId(),
+      fullName: fullNameInput.value.trim(),
+      address: addressInput.value.trim(),
+      mobile: mobileInput.value.trim(),
+      dob: dobInput.value,
+      photoName: photoInput.files?.[0]?.name || 'passport-photo',
+      submittedAt: new Date().toLocaleString('mr-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    };
+
+    if (SUBMIT_ENDPOINT) {
+      try {
+        await fetch(SUBMIT_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...record, photoDataUrl: currentPhotoDataUrl }),
+        });
+      } catch {
+        // Proceed with local receipt even if remote endpoint is unreachable
+      }
+    }
+
+    const records = loadRecords();
+    records.push(record);
+    saveRecords(records);
+
+    // Populate Confirmation Receipt
+    receiptIdEl.textContent = record.id;
+    receiptNameEl.textContent = record.fullName;
+    receiptAddressEl.textContent = record.address;
+    receiptMobileEl.textContent = record.mobile;
+    receiptDobEl.textContent = formatDateDisplay(record.dob);
+    receiptTimeEl.textContent = record.submittedAt;
+    receiptPhotoEl.src = currentPhotoDataUrl;
+
+    form.hidden = true;
+    confirmationSection.hidden = false;
+    submitBtn.disabled = false;
+    confirmationSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  printReceiptBtn.addEventListener('click', () => {
+    window.print();
+  });
+
+  newRegistrationBtn.addEventListener('click', () => {
+    form.reset();
+    confirmationSection.hidden = true;
+    form.hidden = false;
+    fullNameInput.focus();
+  });
+
+  // --- Records Dialog & CSV Export ---
+  const renderRecordsTable = () => {
+    const records = loadRecords();
+    recordsTbody.textContent = '';
+
+    if (records.length === 0) {
+      recordsTable.hidden = true;
+      recordsEmpty.hidden = false;
+      exportCsvBtn.disabled = true;
+      clearRecordsBtn.disabled = true;
+      return;
+    }
+
+    recordsTable.hidden = false;
+    recordsEmpty.hidden = true;
+    exportCsvBtn.disabled = false;
+    clearRecordsBtn.disabled = false;
+
+    records.forEach((rec, index) => {
+      const tr = document.createElement('tr');
+      const cells = [
+        String(index + 1),
+        rec.id,
+        rec.fullName,
+        rec.mobile,
+        formatDateDisplay(rec.dob),
+        rec.address,
+      ];
+      cells.forEach((text) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      recordsTbody.appendChild(tr);
+    });
+  };
+
+  openRecordsBtn.addEventListener('click', () => {
+    renderRecordsTable();
+    recordsDialog.showModal();
+  });
+
+  closeRecordsBtn.addEventListener('click', () => {
+    recordsDialog.close();
+  });
+
+  recordsDialog.addEventListener('click', (e) => {
+    if (e.target === recordsDialog) recordsDialog.close();
+  });
+
+  exportCsvBtn.addEventListener('click', () => {
+    const records = loadRecords();
+    if (!records.length) return;
+
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Registration ID', 'Full Name', 'Mobile', 'DOB', 'Address', 'Photo File', 'Submitted At'];
+    const rows = records.map((r) => [
+      r.id,
+      r.fullName,
+      r.mobile,
+      formatDateDisplay(r.dob),
+      r.address,
+      r.photoName,
+      r.submittedAt,
+    ]);
+
+    const csvContent =
+      '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `mission-wardi-registrations-${todayIso}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  clearRecordsBtn.addEventListener('click', () => {
+    saveRecords([]);
+    renderRecordsTable();
+  });
+
+  updateRecordsCount();
+})();

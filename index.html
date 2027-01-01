@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>मिशन वर्दी आयोजित महाडेमो पोलीस भरती 2026-27</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-wrapper">
+    <!-- Header Banner Card -->
+    <header class="card header-card">
+      <div class="header-accent" aria-hidden="true"></div>
+      <div class="header-content">
+        <div class="brand-badge">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>MISSION WARDI • पोलीस भरती २०२६-२७</span>
+        </div>
+        <h1 id="form-title">मिशन वर्दी आयोजित महाडेमो पोलीस भरती 2026-27</h1>
+        <p class="form-subtitle">
+          महाडेमो पोलीस भरती नोंदणीसाठी खालील सर्व माहिती अचूक भरा.
+          <span class="required-note"><span class="req-star" aria-hidden="true">*</span> आवश्यक माहिती दर्शवते</span>
+        </p>
+      </div>
+      <div class="header-actions no-print">
+        <button type="button" id="open-records-btn" class="btn-link">
+          नोंदणी यादी (<span id="records-count">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- Registration Form -->
+    <form id="registration-form" aria-labelledby="form-title" novalidate>
+      <!-- 1. Candidate Full Name -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="full-name" class="field-label">
+            उमेदवाराचे पुर्ण नाव <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="full-name-hint" class="hint">तुमचे पूर्ण नाव (उदा. सौरभ काकडे)</span>
+          <input
+            type="text"
+            id="full-name"
+            name="fullName"
+            required
+            minlength="3"
+            maxlength="120"
+            autocomplete="name"
+            enterkeyhint="next"
+            placeholder="तुमचे उत्तर"
+            aria-describedby="full-name-hint"
+            data-error="full-name-error"
+          >
+          <div id="full-name-error" class="error-msg">
+            <span role="img" aria-label="त्रुटी">❌</span> कृपया उमेदवाराचे पूर्ण नाव (किमान ३ अक्षरे) प्रविष्ट करा.
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Address -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="address" class="field-label">
+            पत्ता <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="address-hint" class="hint">संपूर्ण पत्ता, तालुका आणि जिल्हा नमूद करा</span>
+          <textarea
+            id="address"
+            name="address"
+            rows="2"
+            required
+            minlength="5"
+            maxlength="300"
+            autocomplete="street-address"
+            enterkeyhint="next"
+            placeholder="तुमचे उत्तर"
+            aria-describedby="address-hint"
+            data-error="address-error"
+          ></textarea>
+          <div id="address-error" class="error-msg">
+            <span role="img" aria-label="त्रुटी">❌</span> कृपया तुमचा संपूर्ण पत्ता प्रविष्ट करा.
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Mobile Number -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="mobile" class="field-label">
+            मोबाईल क्रमांक <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="mobile-hint" class="hint">१० अंकी मोबाईल क्रमांक (उदा. 9876543210)</span>
+          <input
+            type="tel"
+            id="mobile"
+            name="mobile"
+            required
+            inputmode="numeric"
+            autocomplete="tel-national"
+            pattern="[6-9][0-9]{9}"
+            maxlength="10"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="next"
+            placeholder="तुमचे उत्तर"
+            aria-describedby="mobile-hint"
+            data-error="mobile-error"
+          >
+          <div id="mobile-error" class="error-msg">
+            <span role="img" aria-label="त्रुटी">❌</span> कृपया वैध १० अंकी मोबाईल क्रमांक प्रविष्ट करा (६, ७, ८ किंवा ९ ने सुरू होणारा).
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Date of Birth -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="dob" class="field-label">
+            जन्मतारीख <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="dob-hint" class="hint">दिनांक निवडा (dd-mm-yyyy)</span>
+          <input
+            type="date"
+            id="dob"
+            name="dob"
+            required
+            min="1980-01-01"
+            autocomplete="bday"
+            enterkeyhint="next"
+            aria-describedby="dob-hint"
+            data-error="dob-error"
+            class="date-input"
+          >
+          <div id="dob-error" class="error-msg">
+            <span role="img" aria-label="त्रुटी">❌</span> कृपया तुमची वैध जन्मतारीख निवडा.
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Passport Photo Upload -->
+      <section class="card field-card">
+        <div class="field">
+          <label for="passport-photo" class="field-label">
+            पासपोर्ट फोटो अपलोड करा <span class="req-star" aria-hidden="true">*</span>
+          </label>
+          <span id="photo-hint" class="hint">Upload 1 supported image file (JPG, PNG, WEBP). Max 100 MB.</span>
+
+          <div class="file-upload-area">
+            <input
+              type="file"
+              id="passport-photo"
+              name="passportPhoto"
+              accept="image/*"
+              required
+              aria-describedby="photo-hint"
+              data-error="photo-error"
+              class="file-input"
+            >
+            <div id="photo-error" class="error-msg">
+              <span role="img" aria-label="त्रुटी">❌</span> कृपया वैध पासपोर्ट साईज फोटो (कमाल 100 MB इमेज) अपलोड करा.
+            </div>
+          </div>
+
+          <div id="photo-preview-box" class="photo-preview-box" hidden>
+            <img id="photo-preview-img" src="" alt="अपलोड केलेल्या पासपोर्ट फोटोचे पूर्वावलोकन">
+            <div class="photo-meta">
+              <span id="photo-file-name" class="photo-file-name"></span>
+              <span id="photo-file-size" class="photo-file-size"></span>
+              <button type="button" id="remove-photo-btn" class="btn-text-danger">फोटो काढा</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Submit & Clear Controls -->
+      <div class="form-actions">
+        <button type="submit" id="submit-btn" class="btn-primary">
+          Submit
+        </button>
+        <button type="reset" id="clear-btn" class="btn-ghost">
+          Clear form
+        </button>
+      </div>
+    </form>
+
+    <!-- Confirmation / Receipt Card (shown after submission) -->
+    <section id="confirmation-section" class="card confirmation-card" hidden aria-live="polite" role="status">
+      <div class="confirmation-header">
+        <div class="success-icon" aria-hidden="true">✓</div>
+        <div>
+          <h2>नोंदणी यशस्वीरित्या पूर्ण झाली!</h2>
+          <p class="reg-id-text">नोंदणी क्रमांक: <strong id="receipt-id"></strong></p>
+        </div>
+      </div>
+
+      <div class="receipt-body">
+        <div class="receipt-details">
+          <dl class="receipt-list">
+            <div class="receipt-row">
+              <dt>उमेदवाराचे पूर्ण नाव</dt>
+              <dd id="receipt-name"></dd>
+            </div>
+            <div class="receipt-row">
+              <dt>पत्ता</dt>
+              <dd id="receipt-address"></dd>
+            </div>
+            <div class="receipt-row">
+              <dt>मोबाईल क्रमांक</dt>
+              <dd id="receipt-mobile"></dd>
+            </div>
+            <div class="receipt-row">
+              <dt>जन्मतारीख</dt>
+              <dd id="receipt-dob"></dd>
+            </div>
+            <div class="receipt-row">
+              <dt>नोंदणी वेळ</dt>
+              <dd id="receipt-time"></dd>
+            </div>
+          </dl>
+        </div>
+        <div class="receipt-photo-wrap">
+          <img id="receipt-photo" src="" alt="उमेदवाराचा पासपोर्ट फोटो">
+          <span class="receipt-photo-caption">पासपोर्ट फोटो</span>
+        </div>
+      </div>
+
+      <div class="confirmation-actions no-print">
+        <button type="button" id="print-receipt-btn" class="btn-primary">
+          प्रिंट / PDF सेव्ह करा
+        </button>
+        <button type="button" id="new-registration-btn" class="btn-secondary">
+          नवीन नोंदणी करा
+        </button>
+      </div>
+    </section>
+
+    <footer class="form-footer no-print">
+      <p>मिशन वर्दी • महाडेमो पोलीस भरती 2026-27</p>
+    </footer>
+  </main>
+
+  <!-- Saved Registrations Dialog -->
+  <dialog id="records-dialog" class="records-dialog" aria-labelledby="records-dialog-title">
+    <div class="dialog-header">
+      <h2 id="records-dialog-title">नोंदणीकृत उमेदवारांची यादी</h2>
+      <button type="button" id="close-records-btn" class="btn-icon" aria-label="बंद करा">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p id="records-empty" class="empty-state" hidden>अद्याप कोणतीही नोंदणी झालेली नाही.</p>
+      <div class="table-scroll">
+        <table id="records-table" class="records-table">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>नोंदणी ID</th>
+              <th>नाव</th>
+              <th>मोबाईल</th>
+              <th>जन्मतारीख</th>
+              <th>पत्ता</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" id="export-csv-btn" class="btn-primary">CSV डाउनलोड करा</button>
+      <button type="button" id="clear-records-btn" class="btn-text-danger">सर्व यादी पुसा</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

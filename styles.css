@@ -49,6 +49,19 @@ body {
 }
 
 /* Header Card */
+.banner-card {
+  padding: 0;
+  overflow: hidden;
+  background-color: #14110f;
+}
+
+.form-banner-img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
 .header-card {
   position: relative;
   overflow: hidden;

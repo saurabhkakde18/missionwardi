@@ -491,6 +491,12 @@ button {
   word-break: break-word;
 }
 
+.receipt-media-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
 .receipt-photo-wrap {
   display: flex;
   flex-direction: column;
@@ -499,11 +505,12 @@ button {
 }
 
 .receipt-photo-wrap img {
-  width: 110px;
-  height: 135px;
+  width: 115px;
+  height: 138px;
   object-fit: cover;
   border-radius: 6px;
   border: 1.5px solid var(--border-subtle);
+  background-color: #ffffff;
 }
 
 .receipt-photo-caption {

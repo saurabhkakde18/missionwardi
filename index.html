@@ -276,9 +276,15 @@
             </div>
           </dl>
         </div>
-        <div class="receipt-photo-wrap">
-          <img id="receipt-photo" src="" alt="उमेदवाराचा पासपोर्ट फोटो">
-          <span class="receipt-photo-caption">पासपोर्ट फोटो</span>
+        <div class="receipt-media-grid">
+          <div class="receipt-photo-wrap">
+            <img id="receipt-photo" src="" alt="उमेदवाराचा पासपोर्ट फोटो">
+            <span class="receipt-photo-caption">पासपोर्ट फोटो</span>
+          </div>
+          <div class="receipt-photo-wrap">
+            <img id="receipt-payment-photo" src="" alt="₹150 पेमेंट स्क्रीनशॉट">
+            <span class="receipt-photo-caption">₹150 पेमेंट स्क्रीनशॉट</span>
+          </div>
         </div>
       </div>
 
@@ -287,10 +293,13 @@
       </div>
 
       <div class="confirmation-actions no-print">
-        <button type="button" id="print-receipt-btn" class="btn-primary">
+        <button type="button" id="download-receipt-btn" class="btn-primary">
+          फॉर्म डाउनलोड करा (Download Form)
+        </button>
+        <button type="button" id="print-receipt-btn" class="btn-secondary">
           प्रिंट / PDF सेव्ह करा
         </button>
-        <button type="button" id="new-registration-btn" class="btn-secondary">
+        <button type="button" id="new-registration-btn" class="btn-ghost">
           नवीन नोंदणी करा
         </button>
       </div>

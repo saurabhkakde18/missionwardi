@@ -104,6 +104,113 @@
     renderTable();
   };
 
+  // Fetch private bucket image as embedded data URL for self-contained form download
+  const fetchBucketDataUrl = async (bucket, path) => {
+    if (!supabaseClient || !path) return '';
+    const { data, error } = await supabaseClient.storage
+      .from(bucket)
+      .createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) return '';
+    const resp = await fetch(data.signedUrl);
+    if (!resp.ok) return '';
+    const blob = await resp.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+  };
+
+  const escapeHtml = (str) =>
+    String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const downloadCandidateForm = async (row, btn) => {
+    clearError(dashboardErrorEl);
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    try {
+      const [photoDataUrl, paymentDataUrl] = await Promise.all([
+        fetchBucketDataUrl(SUPABASE_PHOTO_BUCKET, row.photo_path),
+        fetchBucketDataUrl(SUPABASE_PAYMENT_BUCKET, row.payment_screenshot_path),
+      ]);
+
+      const statusLabel =
+        row.status === 'verified' ? 'Verified' : row.status === 'rejected' ? 'Rejected' : 'Pending';
+      const submittedAt = row.created_at
+        ? new Date(row.created_at).toLocaleString('mr-IN', { dateStyle: 'medium', timeStyle: 'short' })
+        : '';
+
+      const html = `<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Wardi Form - ${escapeHtml(row.registration_code)}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #1e293b; margin: 0; padding: 20px; }
+    .sheet { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: #14366e; }
+    .sub { margin: 0 0 16px; color: #475569; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: start; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .row { margin-bottom: 10px; }
+    .lbl { font-size: 12px; color: #64748b; font-weight: 600; }
+    .val { font-size: 15px; font-weight: 500; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .media { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .media figure { margin: 0; text-align: center; }
+    .media img { width: 125px; height: 150px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .media figcaption { font-size: 12px; color: #475569; margin-top: 4px; }
+    .note { margin-top: 16px; padding: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e3a8a; font-size: 13px; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .media { flex-direction: row; justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <h1>मिशन वर्दी आयोजित महाडेमो पोलीस भरती 2026-27</h1>
+    <p class="sub">नोंदणी क्रमांक: <strong>${escapeHtml(row.registration_code)}</strong></p>
+    <div class="grid">
+      <div>
+        <div class="row"><div class="lbl">उमेदवाराचे पूर्ण नाव</div><div class="val">${escapeHtml(row.full_name)}</div></div>
+        <div class="row"><div class="lbl">पत्ता</div><div class="val">${escapeHtml(row.address)}</div></div>
+        <div class="row"><div class="lbl">मोबाईल क्रमांक</div><div class="val">${escapeHtml(row.mobile)}</div></div>
+        <div class="row"><div class="lbl">जन्मतारीख</div><div class="val">${escapeHtml(formatDateDisplay(row.dob))}</div></div>
+        <div class="row"><div class="lbl">नोंदणी वेळ</div><div class="val">${escapeHtml(submittedAt)}</div></div>
+        <div class="row"><div class="lbl">नोंदणी शुल्क</div><div class="val">₹150/- (${row.payment_screenshot_path ? 'Paid • स्क्रीनशॉट प्राप्त' : '—'})</div></div>
+        <div class="row"><div class="lbl">स्थिती (Status)</div><div class="val"><span class="badge">${escapeHtml(statusLabel)}</span></div></div>
+      </div>
+      <div class="media">
+        ${photoDataUrl ? `<figure><img src="${photoDataUrl}" alt="Passport Photo"><figcaption>पासपोर्ट फोटो</figcaption></figure>` : ''}
+        ${paymentDataUrl ? `<figure><img src="${paymentDataUrl}" alt="Payment Slip"><figcaption>₹150 पेमेंट स्क्रीनशॉट</figcaption></figure>` : ''}
+      </div>
+    </div>
+    <div class="note"><strong>पावती टीप (Receipt Note):</strong> तुमचे ₹150/- रेजिस्ट्रेशन शुल्क, पेमेंट स्क्रीनशॉट आणि पासपोर्ट फोटो यशस्वीरित्या प्राप्त झाले असून तुमची नोंदणी ${escapeHtml(statusLabel)} आहे. कृपया ही पावती प्रिंट किंवा सेव्ह करून महाडेमो पोलीस भरतीच्या दिवशी सोबत आणा.</div>
+  </div>
+</body>
+</html>`;
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Mission-Wardi-${row.registration_code}.html`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showError(dashboardErrorEl, 'फॉर्म डाउनलोड करताना अडचण आली.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  };
+
   // Delete registration + storage files
   const deleteRegistration = async (row) => {
     const confirmed = window.confirm(
@@ -230,8 +337,17 @@
       statusTd.appendChild(select);
       tr.appendChild(statusTd);
 
-      // Delete action cell
+      // Actions cell (Download Form + Delete)
       const actionTd = document.createElement('td');
+      actionTd.className = 'cell-actions';
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'btn-link btn-xs';
+      dlBtn.textContent = 'Download';
+      dlBtn.addEventListener('click', () => downloadCandidateForm(row, dlBtn));
+      actionTd.appendChild(dlBtn);
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn-text-danger';

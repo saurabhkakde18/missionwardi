@@ -29,6 +29,7 @@
   const receiptMobileEl = document.getElementById('receipt-mobile');
   const receiptDobEl = document.getElementById('receipt-dob');
   const receiptTimeEl = document.getElementById('receipt-time');
+  const receiptStatusEl = document.getElementById('receipt-status');
   const receiptPhotoEl = document.getElementById('receipt-photo');
   const printReceiptBtn = document.getElementById('print-receipt-btn');
   const newRegistrationBtn = document.getElementById('new-registration-btn');
@@ -404,6 +405,7 @@
         throw new Error(`पेमेंट स्क्रीनशॉट अपलोड अयशस्वी: ${paymentUploadError.message}`);
       }
 
+      const isPaidAndUploaded = Boolean(photoPath && paymentPath);
       const payload = {
         registration_code: registrationCode,
         full_name: fullNameInput.value.trim(),
@@ -412,6 +414,7 @@
         dob: dobInput.value,
         photo_path: photoPath,
         payment_screenshot_path: paymentPath,
+        status: isPaidAndUploaded ? 'verified' : 'pending',
       };
 
       const { error: insertError } = await supabaseClient
@@ -431,6 +434,7 @@
         photoName: photoFile.name,
         photoPath,
         paymentPath,
+        status: payload.status,
         submittedAt: new Date().toLocaleString('mr-IN', {
           dateStyle: 'medium',
           timeStyle: 'short',
@@ -448,6 +452,9 @@
       receiptMobileEl.textContent = record.mobile;
       receiptDobEl.textContent = formatDateDisplay(record.dob);
       receiptTimeEl.textContent = record.submittedAt;
+      if (receiptStatusEl) {
+        receiptStatusEl.textContent = record.status === 'verified' ? 'Verified' : 'Pending';
+      }
       receiptPhotoEl.src = photoUploader.getDataUrl();
 
       form.hidden = true;

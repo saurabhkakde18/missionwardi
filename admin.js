@@ -148,63 +148,52 @@
         ? new Date(row.created_at).toLocaleString('mr-IN', { dateStyle: 'medium', timeStyle: 'short' })
         : '';
 
-      const html = `<!DOCTYPE html>
-<html lang="mr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mission Wardi Form - ${escapeHtml(row.registration_code)}</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #1e293b; margin: 0; padding: 20px; }
-    .sheet { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: #14366e; }
-    .sub { margin: 0 0 16px; color: #475569; font-size: 14px; }
-    .grid { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: start; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .row { margin-bottom: 10px; }
-    .lbl { font-size: 12px; color: #64748b; font-weight: 600; }
-    .val { font-size: 15px; font-weight: 500; }
-    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; }
-    .media { display: flex; flex-direction: column; gap: 14px; align-items: center; }
-    .media figure { margin: 0; text-align: center; }
-    .media img { width: 125px; height: 150px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .media figcaption { font-size: 12px; color: #475569; margin-top: 4px; }
-    .note { margin-top: 16px; padding: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e3a8a; font-size: 13px; }
-    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .media { flex-direction: row; justify-content: flex-start; } }
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <h1>मिशन वर्दी आयोजित महाडेमो पोलीस भरती 2026-27</h1>
-    <p class="sub">नोंदणी क्रमांक: <strong>${escapeHtml(row.registration_code)}</strong></p>
-    <div class="grid">
-      <div>
-        <div class="row"><div class="lbl">उमेदवाराचे पूर्ण नाव</div><div class="val">${escapeHtml(row.full_name)}</div></div>
-        <div class="row"><div class="lbl">पत्ता</div><div class="val">${escapeHtml(row.address)}</div></div>
-        <div class="row"><div class="lbl">मोबाईल क्रमांक</div><div class="val">${escapeHtml(row.mobile)}</div></div>
-        <div class="row"><div class="lbl">जन्मतारीख</div><div class="val">${escapeHtml(formatDateDisplay(row.dob))}</div></div>
-        <div class="row"><div class="lbl">नोंदणी वेळ</div><div class="val">${escapeHtml(submittedAt)}</div></div>
-        <div class="row"><div class="lbl">नोंदणी शुल्क</div><div class="val">₹150/- (${row.payment_screenshot_path ? 'Paid • स्क्रीनशॉट प्राप्त' : '—'})</div></div>
-        <div class="row"><div class="lbl">स्थिती (Status)</div><div class="val"><span class="badge">${escapeHtml(statusLabel)}</span></div></div>
-      </div>
-      <div class="media">
-        ${photoDataUrl ? `<figure><img src="${photoDataUrl}" alt="Passport Photo"><figcaption>पासपोर्ट फोटो</figcaption></figure>` : ''}
-        ${paymentDataUrl ? `<figure><img src="${paymentDataUrl}" alt="Payment Slip"><figcaption>₹150 पेमेंट स्क्रीनशॉट</figcaption></figure>` : ''}
-      </div>
-    </div>
-    <div class="note"><strong>पावती टीप (Receipt Note):</strong> तुमचे ₹150/- रेजिस्ट्रेशन शुल्क, पेमेंट स्क्रीनशॉट आणि पासपोर्ट फोटो यशस्वीरित्या प्राप्त झाले असून तुमची नोंदणी ${escapeHtml(statusLabel)} आहे. कृपया ही पावती प्रिंट किंवा सेव्ह करून महाडेमो पोलीस भरतीच्या दिवशी सोबत आणा.</div>
-  </div>
-</body>
-</html>`;
+      if (typeof window.html2pdf !== 'function') {
+        throw new Error('PDF generator library not loaded.');
+      }
 
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Mission-Wardi-${row.registration_code}.html`;
-      link.click();
-      URL.revokeObjectURL(url);
+      const container = document.createElement('div');
+      container.style.cssText =
+        'width: 720px; background: #ffffff; color: #1e293b; padding: 24px; font-family: "Noto Sans Devanagari", system-ui, sans-serif; border: 1px solid #cbd5e1; border-radius: 8px;';
+      container.innerHTML = `
+        <div style="border-bottom: 2px solid #14366e; padding-bottom: 12px; margin-bottom: 16px;">
+          <div style="font-size: 12px; font-weight: 700; color: #14366e; margin-bottom: 4px;">MISSION WARDI • पोलीस भरती २०२६-२७</div>
+          <h1 style="margin: 0 0 4px; font-size: 20px; color: #14366e;">मिशन वर्दी आयोजित महाडेमो पोलीस भरती 2026-27</h1>
+          <div style="font-size: 14px; color: #475569;">नोंदणी क्रमांक: <strong>${escapeHtml(row.registration_code)}</strong></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; gap: 20px; align-items: flex-start;">
+          <div style="flex: 1;">
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">उमेदवाराचे पूर्ण नाव</div><div style="font-size: 15px; font-weight: 500;">${escapeHtml(row.full_name)}</div></div>
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">पत्ता</div><div style="font-size: 15px; font-weight: 500;">${escapeHtml(row.address)}</div></div>
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">मोबाईल क्रमांक</div><div style="font-size: 15px; font-weight: 500;">${escapeHtml(row.mobile)}</div></div>
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">जन्मतारीख</div><div style="font-size: 15px; font-weight: 500;">${escapeHtml(formatDateDisplay(row.dob))}</div></div>
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">नोंदणी वेळ</div><div style="font-size: 15px; font-weight: 500;">${escapeHtml(submittedAt)}</div></div>
+            <div style="margin-bottom: 10px;"><div style="font-size: 12px; color: #64748b; font-weight: 600;">नोंदणी शुल्क</div><div style="font-size: 15px; font-weight: 500;">₹150/- (${row.payment_screenshot_path ? 'Paid • स्क्रीनशॉट प्राप्त' : '—'})</div></div>
+            <div><div style="font-size: 12px; color: #64748b; font-weight: 600;">स्थिती (Status)</div><span style="display: inline-block; background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px;">${escapeHtml(statusLabel)}</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px; align-items: center;">
+            ${photoDataUrl ? `<div style="text-align: center;"><img src="${photoDataUrl}" alt="Passport Photo" style="width: 120px; height: 145px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; display: block;"><div style="font-size: 12px; color: #475569; margin-top: 4px;">पासपोर्ट फोटो</div></div>` : ''}
+            ${paymentDataUrl ? `<div style="text-align: center;"><img src="${paymentDataUrl}" alt="Payment Slip" style="width: 120px; height: 145px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; display: block;"><div style="font-size: 12px; color: #475569; margin-top: 4px;">₹150 पेमेंट स्क्रीनशॉट</div></div>` : ''}
+          </div>
+        </div>
+        <div style="margin-top: 16px; padding: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e3a8a; font-size: 13px; line-height: 1.5;">
+          <strong>पावती टीप (Receipt Note):</strong> तुमचे ₹150/- रेजिस्ट्रेशन शुल्क, पेमेंट स्क्रीनशॉट आणि पासपोर्ट फोटो यशस्वीरित्या प्राप्त झाले असून तुमची नोंदणी <strong>${escapeHtml(statusLabel)}</strong> आहे. कृपया ही पावती प्रिंट किंवा सेव्ह करून महाडेमो पोलीस भरतीच्या दिवशी सोबत आणा.
+        </div>
+      `;
+
+      await window
+        .html2pdf()
+        .set({
+          margin: 10,
+          filename: `Mission-Wardi-${row.registration_code}.pdf`,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        })
+        .from(container)
+        .save();
     } catch (err) {
-      showError(dashboardErrorEl, 'फॉर्म डाउनलोड करताना अडचण आली.');
+      showError(dashboardErrorEl, 'PDF डाउनलोड करताना अडचण आली.');
     } finally {
       btn.disabled = false;
       btn.textContent = origText;
@@ -344,7 +333,7 @@
       const dlBtn = document.createElement('button');
       dlBtn.type = 'button';
       dlBtn.className = 'btn-link btn-xs';
-      dlBtn.textContent = 'Download';
+      dlBtn.textContent = 'Download PDF';
       dlBtn.addEventListener('click', () => downloadCandidateForm(row, dlBtn));
       actionTd.appendChild(dlBtn);
 

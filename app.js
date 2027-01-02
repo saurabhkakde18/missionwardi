@@ -652,4 +652,47 @@
   });
 
   updateRecordsCount();
+
+  // Instant visual preview of the post-submission receipt via ?preview=receipt
+  if (new URLSearchParams(window.location.search).get('preview') === 'receipt') {
+    const samplePhotoSvg =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="270" viewBox="0 0 220 270"><rect width="220" height="270" fill="#e2e8f0"/><circle cx="110" cy="95" r="42" fill="#94a3b8"/><path d="M40 245c0-42 31-72 70-72s70 30 70 72" fill="#94a3b8"/><text x="110" y="260" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#334155">Sample Passport Photo</text></svg>'
+      );
+    const sampleSlipSvg =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="270" viewBox="0 0 220 270"><rect width="220" height="270" fill="#ecfdf5"/><rect x="16" y="18" width="188" height="234" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/><circle cx="110" cy="76" r="24" fill="#16a34a"/><path d="M98 76l8 8 16-16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="110" y="128" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#166534">Paid ₹150</text><text x="110" y="156" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#475569">UPI Transaction Verified</text><text x="110" y="220" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748b">Sample Payment Slip</text></svg>'
+      );
+
+    currentReceiptData = {
+      id: 'MW-2026-4821',
+      fullName: 'नमुना उमेदवार (Sample Candidate)',
+      address: 'मु. पो. जालना, ता. जालना, जि. जालना - 431203',
+      mobile: '9876543210',
+      dob: '2003-05-15',
+      dobFormatted: '15-05-2003',
+      status: 'verified',
+      submittedAt: new Date().toLocaleString('mr-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+      photoDataUrl: samplePhotoSvg,
+      paymentDataUrl: sampleSlipSvg,
+    };
+
+    receiptIdEl.textContent = currentReceiptData.id;
+    receiptNameEl.textContent = currentReceiptData.fullName;
+    receiptAddressEl.textContent = currentReceiptData.address;
+    receiptMobileEl.textContent = currentReceiptData.mobile;
+    receiptDobEl.textContent = currentReceiptData.dobFormatted;
+    receiptTimeEl.textContent = currentReceiptData.submittedAt;
+    if (receiptStatusEl) receiptStatusEl.textContent = 'Verified';
+    receiptPhotoEl.src = currentReceiptData.photoDataUrl;
+    if (receiptPaymentPhotoEl) receiptPaymentPhotoEl.src = currentReceiptData.paymentDataUrl;
+
+    form.hidden = true;
+    confirmationSection.hidden = false;
+  }
 })();
